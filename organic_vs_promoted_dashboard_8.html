@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Organic vs Promoted — Rabbit Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f5f7;--sidebar:#1a3a2a;--sid2:#142e21;--accent:#f5a623;--lime:#8dc63f;
+  --green:#1a3a2a;--card:#fff;--text:#1a2e1a;--text2:#5a6e5a;--text3:#9aaa9a;
+  --border:#e2e6e2;--red:#e04040;--grey:#bdbdbd;--grey2:#e0e0e0
+}
+body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--text);font-size:13px;display:flex;min-height:100vh}
+
+.sidebar{width:220px;min-width:220px;background:var(--sidebar);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden}
+.sidebar-logo{padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px}
+.logo-icon{width:40px;height:40px;background:#fff;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:3px;flex-shrink:0}
+.logo-icon img{width:100%;height:100%;object-fit:contain;display:block}
+.logo-text{font-size:15px;font-weight:600;color:#fff;line-height:1.1}
+.logo-text span{display:block;font-size:9.5px;font-weight:600;color:var(--lime);letter-spacing:.06em;text-transform:uppercase;margin-top:1px}
+.sidebar-section{padding:18px 16px 8px;font-size:9px;font-weight:600;color:rgba(255,255,255,.35);letter-spacing:.1em;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:12px;font-weight:500;color:rgba(255,255,255,.55);cursor:pointer;border-left:3px solid transparent;transition:all .15s;user-select:none}
+.nav-item:hover{color:rgba(255,255,255,.9);background:rgba(255,255,255,.05)}
+.nav-item.active{color:#fff;border-left-color:var(--accent);background:rgba(245,166,35,.1)}
+.nav-item .ni-icon{font-size:15px;width:18px;text-align:center}
+.nav-item .ni-badge{margin-left:auto;background:var(--lime);color:var(--sid2);font-size:9px;font-weight:600;padding:2px 7px;border-radius:10px}
+.sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid rgba(255,255,255,.08);font-size:10px;color:rgba(255,255,255,.3);line-height:1.5}
+.sidebar-footer strong{color:rgba(255,255,255,.55);display:block}
+
+.main{flex:1;min-width:0;padding:28px 28px 48px;overflow-x:hidden}
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;gap:12px}
+.page-title{font-size:20px;font-weight:600;color:var(--text);line-height:1.2}
+.page-sub{font-size:12px;color:var(--text2);margin-top:3px}
+.period-badge{background:var(--sidebar);color:#fff;font-size:11px;font-weight:500;padding:6px 14px;border-radius:20px;white-space:nowrap}
+
+.banner{background:#fff8ec;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:10px 14px;font-size:11.5px;color:#5a4a1a;margin-bottom:20px;line-height:1.5}
+.banner.compact{padding:7px 12px;font-size:10.5px;margin-bottom:12px;line-height:1.4}
+.banner.warn{background:#fdf0f0;border-left-color:var(--red);color:#5a1a1a}
+.banner.info{background:#f0f8f0;border-left-color:var(--lime);color:#1a3a1a}
+.banner strong{color:var(--text)}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.kpi-grid.five{grid-template-columns:repeat(5,1fr)}
+.kpi-grid.six{grid-template-columns:repeat(6,1fr)}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--lime)}
+.kpi.accent::before{background:var(--accent)}
+.kpi.red::before{background:var(--red)}
+.kpi.dark::before{background:var(--green)}
+.kpi-label{font-size:10px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.kpi-value{font-size:20px;font-weight:600;color:var(--text);line-height:1.1}
+.kpi-sub{font-size:10px;margin-top:5px;color:var(--text3)}
+.kpi-sub.pos{color:#2d7a4f}
+.kpi-sub.neg{color:var(--red)}
+
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.chart-box,.full-chart{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+.full-chart{margin-bottom:14px}
+.chart-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.chart-title{font-size:13px;font-weight:600;color:var(--text)}
+.chart-sub{font-size:11px;color:var(--text2);margin-top:2px}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--text2);margin-bottom:10px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:5px}
+.dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.hidden{display:none}
+.chart-badge{background:var(--bg);border:1px solid var(--border);font-size:10px;font-weight:500;color:var(--text2);padding:3px 10px;border-radius:12px;white-space:nowrap}
+
+/* selectors */
+.seg{display:inline-flex;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:22px;padding:4px}
+.seg button{padding:6px 16px;font-size:12px;border-radius:18px;cursor:pointer;border:none;background:transparent;color:var(--text2);font-family:'Poppins',sans-serif;font-weight:500;transition:all .15s}
+.seg button:hover{color:var(--text)}
+.seg button.active{background:var(--green);color:#fff}
+.seg.amber button.active{background:var(--accent);color:#1a2e1a}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+
+/* P&L table */
+.pl-wrap{overflow-x:auto;margin-bottom:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px 6px}
+.pl-table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:680px}
+.pl-table th{padding:6px 12px;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;background:var(--bg);border-bottom:2px solid var(--border);text-align:right}
+.pl-table th:first-child{text-align:left}
+.pl-table th.unit{color:var(--accent)}
+.pl-table th.may{color:var(--lime)}
+.pl-table td{padding:4px 12px;text-align:right;border-bottom:1px solid #eef0ee;color:var(--text);font-variant-numeric:tabular-nums}
+.pl-table td:first-child{text-align:left;color:var(--text2);font-size:11px}
+.pl-table td.unit{color:var(--text2);font-size:11px;border-left:1px dashed var(--border)}
+.pl-table tr.subtotal td{background:rgba(26,58,42,.05);font-weight:600;color:var(--text);border-bottom:1px solid var(--border)}
+.pl-table tr.subtotal td:first-child{color:var(--green)}
+.pl-table tr.subtotal td.unit{color:var(--green)}
+.pl-table tr.spacer td{height:2px;border:none;background:transparent;padding:0}
+.pl-table td.neg{color:var(--red)}
+
+/* big % pill rows */
+.pl-table tr.pctrow td{padding:0;border-bottom:2px solid var(--border)}
+.pct-band{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,rgba(141,198,63,.12),rgba(141,198,63,.04));padding:5px 12px;margin:0}
+.pct-band.neg-band{background:linear-gradient(90deg,rgba(224,64,64,.12),rgba(224,64,64,.04))}
+.pct-band .pb-label{font-size:11px;font-weight:600;color:var(--green);text-transform:uppercase;letter-spacing:.04em}
+.pct-band.neg-band .pb-label{color:var(--red)}
+.pct-band .pb-val{font-size:16px;font-weight:700;color:var(--green)}
+.pct-band.neg-band .pb-val{color:var(--red)}
+.pct-cols{display:flex;gap:22px;align-items:center}
+.pct-col{text-align:center;min-width:60px}
+.pct-col .pc-k{font-size:8.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;display:block}
+.pct-col .pc-v{font-size:14px;font-weight:700}
+.pct-col .pc-v.g{color:var(--green)}
+.pct-col .pc-v.r{color:var(--red)}
+.pct-col .pc-v.m{color:var(--text2)}
+
+/* may badge */
+.may-pill{display:inline-flex;flex-direction:column;align-items:center;background:rgba(141,198,63,.16);border:1.5px solid var(--lime);border-radius:12px;padding:1px 9px}
+.may-pill .mp-v{font-weight:700;color:var(--green);font-size:13px;line-height:1.15}
+.may-pill .mp-t{font-size:7px;color:var(--lime);font-weight:600;letter-spacing:.02em}
+
+/* multi-month % rows */
+.pl-table tr.pctrow2 td{padding:5px 12px;border-bottom:2px solid var(--border);background:rgba(141,198,63,.06)}
+.pl-table tr.pctrow2 td:first-child{font-weight:600;color:var(--green);text-transform:uppercase;letter-spacing:.03em;font-size:10px}
+.pl-table td.pcell{font-size:15px;font-weight:700}
+.pl-table td.pcell.ppos{color:var(--green)}
+.pl-table td.pcell.pneg{color:var(--red)}
+/* May column highlight (6th col incl. label = nth-child 6) */
+.pl-table.pl-wide th:nth-child(6),.pl-table.pl-wide td:nth-child(6){background:rgba(141,198,63,.07)}
+.pl-table.pl-wide tr.subtotal td:nth-child(6){background:rgba(141,198,63,.13)}
+.pl-table.pl-wide tr.pctrow2 td:nth-child(6){background:rgba(141,198,63,.13)}
+.pl-table.pl-wide th.ramadan{color:var(--text2)}
+
+/* impact table */
+.impact-table{width:100%;border-collapse:collapse;font-size:12px}
+.impact-table th{text-align:left;padding:8px 12px;font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+.impact-table td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text)}
+.impact-table tr:last-child td{border-bottom:none}
+.impact-table tr.highlight td{background:rgba(141,198,63,.07);font-weight:600}
+.impact-table tr.highlight td:first-child{border-left:3px solid var(--lime)}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600}
+.tag.pos{background:rgba(45,122,79,.12);color:#2d7a4f}
+.tag.neg{background:rgba(224,64,64,.12);color:#e04040}
+.divider-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin:20px 0 8px}
+
+/* insights */
+.insight-hero{background:var(--green);color:#fff;border-radius:14px;padding:26px 28px;margin-bottom:18px}
+.insight-hero h2{font-size:22px;font-weight:600;margin-bottom:8px;line-height:1.25}
+.insight-hero p{font-size:13px;color:rgba(255,255,255,.8);line-height:1.6;max-width:680px}
+.insight-hero .verdict{display:inline-block;background:var(--lime);color:var(--sid2);font-size:11px;font-weight:700;padding:5px 14px;border-radius:20px;margin-bottom:14px;text-transform:uppercase;letter-spacing:.05em}
+.ins-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.ins-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden}
+.ins-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--lime)}
+.ins-card.amber::before{background:var(--accent)}
+.ins-card.dark::before{background:var(--green)}
+.ins-card .ic-icon{font-size:22px;margin-bottom:8px;display:block}
+.ins-card .ic-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px}
+.ins-card .ic-body{font-size:11.5px;color:var(--text2);line-height:1.55}
+.ins-card .ic-stat{font-size:18px;font-weight:700;color:var(--green);margin:6px 0 4px}
+.ins-card.amber .ic-stat{color:var(--accent)}
+.conclusion{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px 24px}
+.conclusion h3{font-size:14px;font-weight:600;margin-bottom:12px;color:var(--text);display:flex;align-items:center;gap:8px}
+.conclusion ul{list-style:none;display:flex;flex-direction:column;gap:11px}
+.conclusion li{font-size:12.5px;color:var(--text2);line-height:1.55;padding-left:26px;position:relative}
+.conclusion li::before{content:'✓';position:absolute;left:0;top:0;width:18px;height:18px;background:rgba(141,198,63,.18);color:#2d7a4f;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+.conclusion li.warn::before{content:'!';background:rgba(245,166,35,.18);color:#a06a10}
+.conclusion li strong{color:var(--text)}
+
+/* simulator */
+.sim-layout{display:grid;grid-template-columns:280px 1fr;gap:14px}
+.sim-controls{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;height:fit-content;position:sticky;top:14px}
+.sim-controls h3{font-size:12.5px;font-weight:600;margin-bottom:3px}
+.sim-controls .sc-sub{font-size:10.5px;color:var(--text2);margin-bottom:12px;line-height:1.45}
+.slider-block{margin-bottom:12px}
+.slider-block label{font-size:11px;font-weight:600;color:var(--text2);display:flex;justify-content:space-between;margin-bottom:7px}
+.slider-block label .sv{color:var(--green);font-size:13px;font-weight:700}
+.slider-block input[type=range]{width:100%;accent-color:var(--green);height:5px}
+.slider-meta{display:flex;justify-content:space-between;font-size:9px;color:var(--text3);margin-top:4px}
+.sim-presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.sim-presets button{flex:1;padding:6px 4px;font-size:10px;border:1px solid var(--border);background:transparent;border-radius:8px;cursor:pointer;font-family:'Poppins',sans-serif;font-weight:500;color:var(--text2);transition:all .15s}
+.sim-presets button:hover{border-color:var(--green);color:var(--green)}
+.sim-note{font-size:10px;color:var(--text3);line-height:1.5;padding-top:10px;border-top:1px solid var(--border)}
+.sim-result-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.sim-kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;position:relative;overflow:hidden;text-align:center}
+.sim-kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--lime)}
+.sim-kpi.neg::before{background:var(--red)}
+.sim-kpi .sk-label{font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.sim-kpi .sk-val{font-size:19px;font-weight:700;color:var(--green)}
+.sim-kpi .sk-val.neg{color:var(--red)}
+.sim-kpi .sk-delta{font-size:9.5px;margin-top:4px;font-weight:600}
+.sim-kpi .sk-delta.up{color:#2d7a4f}
+.sim-kpi .sk-delta.down{color:var(--red)}
+
+@media(max-width:1000px){.sim-layout{grid-template-columns:1fr}.sim-controls{position:static}}
+@media(max-width:900px){.sidebar{display:none}.main{padding:20px 16px 40px}}
+@media(max-width:600px){.kpi-grid,.kpi-grid.five,.kpi-grid.six,.ins-grid,.sim-result-kpis{grid-template-columns:repeat(2,1fr)}.chart-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo"><div class="logo-icon"><img src="data:image/png;base64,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" alt="Rabbit"></div><div class="logo-text">Rabbit<span>Promo X-Factor</span></div></div>
+  <div class="sidebar-section">Views</div>
+  <div class="nav-item active" onclick="switchView('insights')"> <span class="ni-icon">💡</span> Key Highlights</div>
+  <div class="nav-item" onclick="switchView('overall')">        <span class="ni-icon">📊</span> Overall</div>
+  <div class="nav-item" onclick="switchView('pl')">             <span class="ni-icon">📋</span> P&amp;L</div>
+  <div class="nav-item" onclick="switchView('sim')">            <span class="ni-icon">🎛</span> Simulator</div>
+  <div class="nav-item" onclick="switchView('impact')">         <span class="ni-icon">🎯</span> Promo Impact</div>
+  <div class="nav-item" onclick="switchView('organic')">        <span class="ni-icon">🌱</span> Organic <span class="ni-badge">82%</span></div>
+  <div class="nav-item" onclick="switchView('promoted')">       <span class="ni-icon">🏷</span> Promoted</div>
+  <div class="nav-item" onclick="switchView('compare')">        <span class="ni-icon">⚖️</span> Side-by-side</div>
+  <div class="sidebar-section">Period</div>
+  <div class="nav-item" style="pointer-events:none;color:rgba(255,255,255,.7)"><span class="ni-icon">📅</span> Jan – May 2026</div>
+  <div class="sidebar-footer"><strong>Promos = Growth Promos only</strong>Excludes Partner Paid &amp; Support promos.<br><br><strong style="margin-top:6px">Advertising Revenue excluded</strong>Not included in any figures.<br><br><strong style="margin-top:6px">Promo cut: mid-April</strong>Promoted share fell from 31% → 18% of total orders.</div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div><div class="page-title">Organic vs Promoted Profitability</div><div class="page-sub">Impact of promo spend reduction starting mid-April 2026</div></div>
+    <div class="period-badge">Jan – May 2026</div>
+  </div>
+
+  <!-- OVERALL -->
+  <div id="view-overall" class="hidden">
+    <div class="banner"><strong>✂ Promo cut mid-April —</strong> Promoted orders fell 80K (Mar) → 69K (Apr) → 37K (May). Organic share grew to <strong>82%</strong> of all orders in May.</div>
+    <div class="kpi-grid" id="kpi-overall"></div>
+    <div class="full-chart">
+      <div class="chart-header"><div><div class="chart-title">Total orders: organic vs promoted</div><div class="chart-sub">Monthly volume — promoted share contracting post April cut</div></div><span class="chart-badge">by month</span></div>
+      <div class="legend"><span><span class="dot" style="background:#1a3a2a"></span>Organic</span><span><span class="dot" style="background:#bdbdbd"></span>Promoted</span></div>
+      <div style="position:relative;width:100%;height:210px"><canvas id="c-orders"></canvas></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box">
+        <div class="chart-header"><div><div class="chart-title">Overall net margin (EGP)</div><div class="chart-sub">After promos, packaging, CPO, fees, waste &amp; rebates</div></div></div>
+        <div class="legend"><span><span class="dot" style="background:#1a3a2a"></span>Organic</span><span><span class="dot" style="background:#bdbdbd"></span>Promoted</span><span><span class="dot" style="background:#e04040"></span>Loss</span></div>
+        <div style="position:relative;width:100%;height:190px"><canvas id="c-netmargin"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-header"><div><div class="chart-title">Net margin % of revenue</div><div class="chart-sub">Organic ~12%; promoted negative</div></div></div>
+        <div class="legend"><span><span class="dot" style="background:#1a3a2a"></span>Organic</span><span><span class="dot" style="background:#bdbdbd"></span>Promoted</span></div>
+        <div style="position:relative;width:100%;height:190px"><canvas id="c-marginpct"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEY INSIGHTS -->
+  <div id="view-insights">
+    <div class="insight-hero">
+      <span class="verdict">✓ Verdict: cutting promos improved total profitability</span>
+      <h2>Cutting unnecessary promo spend made the whole business healthier — not just the promoted segment.</h2>
+      <p>This was never simply "organic vs promoted". A large share of promo spend was <strong>unnecessary</strong> — discounting orders that would have largely come anyway. When we cut it mid-April, volume shifted toward organic, and because every organic order carries a positive CM2 while promoted orders carry a negative one, the mix shift lifted total-business contribution margin.</p>
+    </div>
+
+    <div class="ins-grid" id="ins-cards"></div>
+
+    <div class="conclusion">
+      <h3>📌 Conclusion &amp; takeaways</h3>
+      <ul id="conclusion-list"></ul>
+    </div>
+  </div>
+
+  <!-- P&L -->
+  <div id="view-pl" class="hidden">
+    <div class="banner info compact"><strong>📋 P&amp;L — all months side by side.</strong> Choose segment and absolute EGP vs per-order unit economics. May (excl. March/Ramadan) highlights best profitability %.</div>
+    <div class="toolbar">
+      <div class="seg amber" id="pl-type-seg">
+        <button class="active" onclick="setPLType('org')">Organic</button>
+        <button onclick="setPLType('prom')">Promoted</button>
+        <button onclick="setPLType('total')">Overall</button>
+      </div>
+      <div class="seg" id="pl-val-seg">
+        <button class="active" onclick="setPLVal('abs')">Absolute (EGP)</button>
+        <button onclick="setPLVal('unit')">Unit economics</button>
+      </div>
+    </div>
+    <div class="pl-wrap"><table class="pl-table pl-wide" id="pl-table"></table></div>
+  </div>
+
+  <!-- SIMULATOR -->
+  <div id="view-sim" class="hidden">
+    <div class="banner info compact"><strong>🎛 Whole-business promo simulator.</strong> Set promo as % of total revenue; promoted volume responds via elasticity measured from actual data. CM1 &amp; CM2 recalculate for the total business.</div>
+    <div class="toolbar">
+      <div class="seg" id="sim-month-seg">
+        <button onclick="setSimMonth(0)">Jan</button>
+        <button onclick="setSimMonth(1)">Feb</button>
+        <button onclick="setSimMonth(2)">Mar</button>
+        <button onclick="setSimMonth(3)">Apr</button>
+        <button class="active" onclick="setSimMonth(4)">May</button>
+        <button onclick="setSimMonth(-1)">5-mo total</button>
+      </div>
+    </div>
+    <div class="sim-layout">
+      <div class="sim-controls">
+        <h3>Promo rate</h3>
+        <div class="sc-sub">Growth promo spend as a % of <strong>total business revenue</strong>.</div>
+        <div class="slider-block">
+          <label>Promo % of total rev <span class="sv" id="sim-promo-val">0%</span></label>
+          <input type="range" id="sim-promo" min="0" max="8" step="0.1" value="0">
+          <div class="slider-meta"><span>0%</span><span id="sim-promo-actual">actual</span><span>8%</span></div>
+        </div>
+        <div class="sim-presets">
+          <button onclick="setSimPreset('actual')">Actual</button>
+          <button onclick="setSimPreset('zero')">Zero promo</button>
+          <button onclick="setSimPreset('max')">Max CM2</button>
+        </div>
+
+        <h3 style="margin-top:6px">Volume response</h3>
+        <div class="sc-sub" id="sim-elas-desc">Measured from actual data.</div>
+        <div class="sim-note" id="sim-note"></div>
+      </div>
+      <div>
+        <div class="sim-result-kpis" id="sim-kpis"></div>
+        <div class="pl-wrap"><table class="pl-table" id="sim-table"></table></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROMO IMPACT -->
+  <div id="view-impact" class="hidden">
+    <div class="banner info"><strong>📉 Total business impact of the promo cut</strong> — Jan–Mar = high promo era. Apr–May = post-cut. Charts show combined gross &amp; net margin before and after.</div>
+    <div class="divider-label">Pre-cut average (Jan – Mar) vs Post-cut average (Apr – May)</div>
+    <div class="kpi-grid six" id="kpi-impact"></div>
+    <div class="full-chart">
+      <div class="chart-header"><div><div class="chart-title">Total business gross margin — monthly (EGP)</div><div class="chart-sub">Combined organic + promoted gross margin</div></div><span class="chart-badge">gross margin</span></div>
+      <div class="legend"><span><span class="dot" style="background:#1a3a2a"></span>Organic</span><span><span class="dot" style="background:#bdbdbd"></span>Promoted</span><span><span class="dot" style="background:#8dc63f"></span>Total</span></div>
+      <div style="position:relative;width:100%;height:220px"><canvas id="c-imp-gm-abs"></canvas></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box">
+        <div class="chart-header"><div><div class="chart-title">Total gross margin % of revenue</div><div class="chart-sub">Did cutting promos improve the rate?</div></div></div>
+        <div class="legend"><span><span class="dot" style="background:#1a3a2a"></span>Gross margin %</span></div>
+        <div style="position:relative;width:100%;height:200px"><canvas id="c-imp-gm-pct"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-header"><div><div class="chart-title">Total net margin % of revenue</div><div class="chart-sub">Overall profitability rate after all costs</div></div></div>
+        <div class="legend"><span><span class="dot" style="background:#1a3a2a"></span>Net margin %</span></div>
+        <div style="position:relative;width:100%;height:200px"><canvas id="c-imp-nm-pct"></canvas></div>
+      </div>
+    </div>
+    <div class="full-chart">
+      <div class="chart-header"><div><div class="chart-title">Total business net margin — monthly (EGP)</div><div class="chart-sub">Promoted turns less negative post-cut</div></div><span class="chart-badge">net margin</span></div>
+      <div class="legend"><span><span class="dot" style="background:#1a3a2a"></span>Organic net</span><span><span class="dot" style="background:#bdbdbd"></span>Promoted net</span><span><span class="dot" style="background:#e04040"></span>Loss</span><span><span class="dot" style="background:#8dc63f"></span>Total net</span></div>
+      <div style="position:relative;width:100%;height:220px"><canvas id="c-imp-nm-abs"></canvas></div>
+    </div>
+    <div class="full-chart" style="margin-bottom:0">
+      <div class="chart-header"><div><div class="chart-title">Before vs after — summary</div><div class="chart-sub">Monthly averages: Jan–Mar vs Apr–May</div></div></div>
+      <table class="impact-table" id="impact-table"></table>
+    </div>
+  </div>
+
+  <!-- ORGANIC -->
+  <div id="view-organic" class="hidden">
+    <div class="kpi-grid" id="kpi-organic"></div>
+    <div class="full-chart">
+      <div class="chart-header"><div><div class="chart-title">Organic — gross vs net margin (EGP)</div><div class="chart-sub">No promo costs; gap is CPO + packaging + waste + payment fees</div></div></div>
+      <div class="legend"><span><span class="dot" style="background:#a0c878"></span>Gross margin</span><span><span class="dot" style="background:#1a3a2a"></span>Net margin</span></div>
+      <div style="position:relative;width:100%;height:210px"><canvas id="c-org-margin"></canvas></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><div class="chart-header"><div><div class="chart-title">Average basket value (EGP)</div><div class="chart-sub">ABV trend, organic orders</div></div></div><div style="position:relative;width:100%;height:190px"><canvas id="c-org-abv"></canvas></div></div>
+      <div class="chart-box"><div class="chart-header"><div><div class="chart-title">CPO vs packaging per order (EGP)</div><div class="chart-sub">Per-order operational cost</div></div></div><div class="legend"><span><span class="dot" style="background:#1a3a2a"></span>CPO</span><span><span class="dot" style="background:#8dc63f"></span>Packaging</span></div><div style="position:relative;width:100%;height:190px"><canvas id="c-org-costs"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- PROMOTED -->
+  <div id="view-promoted" class="hidden">
+    <div class="banner warn"><strong>⚠ Promoted orders loss-making every month at CM2</strong> — each promoted order lost EGP 43–63 in contribution after all costs.</div>
+    <div class="kpi-grid five" id="kpi-promoted"></div>
+    <div class="full-chart">
+      <div class="chart-header"><div><div class="chart-title">Promos spent vs overall net margin — promoted (EGP)</div><div class="chart-sub">Promos consistently outweigh net margin</div></div></div>
+      <div class="legend"><span><span class="dot" style="background:#e0e0e0"></span>Promos spent</span><span><span class="dot" style="background:#bdbdbd"></span>Net margin</span><span><span class="dot" style="background:#e04040"></span>Loss</span></div>
+      <div style="position:relative;width:100%;height:210px"><canvas id="c-prom-promos"></canvas></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-box"><div class="chart-header"><div><div class="chart-title">Promoted order volume</div><div class="chart-sub">Fell 54% after cut</div></div></div><div style="position:relative;width:100%;height:190px"><canvas id="c-prom-orders"></canvas></div></div>
+      <div class="chart-box"><div class="chart-header"><div><div class="chart-title">Promo cost per order (EGP)</div><div class="chart-sub">Discount spend per promoted order</div></div></div><div style="position:relative;width:100%;height:190px"><canvas id="c-prom-ppo"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- COMPARE -->
+  <div id="view-compare" class="hidden">
+    <div class="chart-row" style="margin-bottom:14px">
+      <div class="chart-box"><div class="chart-header"><div><div class="chart-title">ABV: organic vs promoted (EGP)</div><div class="chart-sub">Promoted attracts higher baskets</div></div></div><div class="legend"><span><span class="dot" style="background:#1a3a2a"></span>Organic</span><span><span class="dot" style="background:#bdbdbd"></span>Promoted</span></div><div style="position:relative;width:100%;height:200px"><canvas id="c-cmp-abv"></canvas></div></div>
+      <div class="chart-box"><div class="chart-header"><div><div class="chart-title">Gross margin % of revenue</div><div class="chart-sub">Organic rate consistently stronger</div></div></div><div class="legend"><span><span class="dot" style="background:#1a3a2a"></span>Organic</span><span><span class="dot" style="background:#bdbdbd"></span>Promoted</span></div><div style="position:relative;width:100%;height:200px"><canvas id="c-cmp-gm"></canvas></div></div>
+    </div>
+    <div class="full-chart">
+      <div class="chart-header"><div><div class="chart-title">Overall net margin: organic vs promoted (EGP)</div><div class="chart-sub">Organic dwarfs promoted; promoted negative every month</div></div></div>
+      <div class="legend"><span><span class="dot" style="background:#1a3a2a"></span>Organic</span><span><span class="dot" style="background:#bdbdbd"></span>Promoted</span><span><span class="dot" style="background:#e04040"></span>Loss</span></div>
+      <div style="position:relative;width:100%;height:210px"><canvas id="c-cmp-net"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const months=['Jan','Feb','Mar','Apr','May'];
+const D={
+ org:{orders:[138613,149440,182004,150192,172383],revenue:[66511460,79419532,102300893,75086894,94966236],margin:[11168333,12685824,16470307,12194866,15553950],net:[8603639,9596863,13111910,9353203,11347174],abv:[480,531,562,500,551],cpo:[41.4,41.6,39.5,41.2,43.5],pkg:[3.6,4.2,4.0,3.8,3.9],promos:[0,0,0,0,0],df:[3757732,3988738,4792570,4041166,4579055],sof:[134384,122873,137545,125483,123649],sf:[1535112,1695309,2098709,1691866,1978835],rebates:[6462,6232,6658,8469,8171],pkg_tot:[554452,627648,728016,570730,672294],cpo_tot:[5738578,6216704,7189158,6187910,7498661],pmt_fees:[931160,1032454,1534513,1058725,1490970],waste:[774193,1025306,942191,891281,1234561]},
+ prom:{orders:[49023,50093,80448,69873,37315],revenue:[28468621,30886052,52112481,45159843,22465483],margin:[4232618,4343809,7548360,6351433,3323128],net:[-247194,-887110,-2106202,-791585,-385180],abv:[581,617,648,646,602],promos:[3371112,3985128,7833030,5424017,2660683],df:[1231425,1219788,1930104,1719546,907780],sof:[7112,6396,7008,6680,4518],sf:[606058,620453,999545,867919,451800],rebates:[2285,2089,2943,3940,1769],pkg_tot:[196092,210391,321792,265517,145528],cpo_tot:[2029552,2083869,3177696,2878768,1623203],pmt_fees:[398561,401519,781687,636754,352708],waste:[331375,398739,479956,536047,292051]}
+};
+const FIELDS=['orders','revenue','margin','net','promos','df','sof','sf','rebates','pkg_tot','cpo_tot','pmt_fees','waste'];
+const T={};FIELDS.forEach(f=>{T[f]=months.map((_,i)=>D.org[f][i]+D.prom[f][i])});
+
+const GREEN='#1a3a2a',GREEN2='#a0c878',GREY='#bdbdbd',GREY2='#e0e0e0',LIME='#8dc63f',AMBER='#f5a623',RED='#e04040',TICK='#9aaa9a',GRID='rgba(0,0,0,.06)';
+const fmt=(v,d=1)=>{if(Math.abs(v)>=1e6)return(v/1e6).toFixed(d)+'M';if(Math.abs(v)>=1e3)return(v/1e3).toFixed(0)+'K';return Math.round(v)+''};
+const fmtM=v=>'EGP '+fmt(v);
+const pctN=(a,b)=>b?+((a/b)*100).toFixed(1):0;
+const pctS=(a,b)=>b?((a/b)*100).toFixed(1)+'%':'—';
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const avg=a=>sum(a)/a.length;
+
+/* ───── P&L (all months side by side) ───── */
+let plType='org', plVal='abs';
+function setPLType(t){plType=t;const map={'org':0,'prom':1,'total':2};document.querySelectorAll('#pl-type-seg button').forEach((b,i)=>b.classList.toggle('active',i===map[t]));renderPL()}
+function setPLVal(v){plVal=v;const map={'abs':0,'unit':1};document.querySelectorAll('#pl-val-seg button').forEach((b,i)=>b.classList.toggle('active',i===map[v]));renderPL()}
+
+function getSrc(type){
+  if(type==='org')return D.org;
+  if(type==='prom')return D.prom;
+  return T;
+}
+
+function plLines(s, mi){
+  const R=s.revenue[mi], O=s.orders[mi];
+  const df=s.df[mi], sof=s.sof[mi], sf=s.sf[mi], reb=s.rebates[mi];
+  const grossRev=R+df+sof+sf+reb;
+  const cogs=R-s.margin[mi];
+  const gp=s.margin[mi];
+  const waste=s.waste[mi], promos=s.promos[mi];
+  const cm1=gp-waste-promos;
+  const pmt=s.pmt_fees[mi], cpo=s.cpo_tot[mi], pkg=s.pkg_tot[mi];
+  const cm2=cm1-pmt-cpo-pkg;
+  return {R,O,df,sof,sf,reb,grossRev,cogs,gp,waste,promos,cm1,pmt,cpo,pkg,cm2,
+          gpPct:pctN(gp,R),cm1Pct:pctN(cm1,R),cm2Pct:pctN(cm2,R)};
+}
+
+function renderPL(){
+  const s=getSrc(plType);
+  const L=months.map((_,i)=>plLines(s,i));   // per-month line objects
+  const isUnit=(plVal==='unit');
+  // per-order divisor per month
+  const O=months.map((_,i)=>s.orders[i]);
+
+  // best-May-excl-March for each % metric
+  const bestMay=(key)=>{const a=L.map(x=>x[key]);const ex=[a[0],a[1],a[3],a[4]];return a[4]===Math.max(...ex)};
+
+  // format a numeric value depending on mode + whether it's a per-order line
+  const cell=(getter,mi)=>{
+    let v=getter(L[mi]);
+    if(isUnit) v=v/O[mi];
+    const neg=v<0;
+    let disp;
+    if(isUnit) disp=(Math.abs(v)>=1000?fmt(v):v.toFixed(1));
+    else disp=fmt(v);
+    return `<td${neg?' class="neg"':''}>${disp}</td>`;
+  };
+
+  // value row across months
+  const row=(label,getter,kind)=>{
+    let cells='';
+    for(let mi=0;mi<5;mi++) cells+=cell(getter,mi);
+    return `<tr class="${kind==='subtotal'?'subtotal':''}"><td>${label}</td>${cells}</tr>`;
+  };
+
+  // % band row across months (each month a big % cell; May gets highlight pill)
+  const pctRow=(label,key)=>{
+    const best=bestMay(key);
+    let cells='';
+    for(let mi=0;mi<5;mi++){
+      const pv=L[mi][key];
+      const neg=pv<0;
+      if(mi===4&&best){
+        cells+=`<td class="pcell"><span class="may-pill"><span class="mp-v">${pv.toFixed(1)}%</span><span class="mp-t">Highest excl. Mar</span></span></td>`;
+      }else{
+        cells+=`<td class="pcell ${neg?'pneg':'ppos'}">${pv.toFixed(1)}%</td>`;
+      }
+    }
+    return `<tr class="pctrow2"><td>${label}</td>${cells}</tr>`;
+  };
+
+  // header
+  const valLabel=isUnit?'per order':'EGP';
+  let h=`<thead><tr><th>Line item <span style="color:var(--text3);font-weight:400;text-transform:none">(${valLabel})</span></th>`;
+  months.forEach((m,i)=>{h+=`<th class="${i===4?'may':''}${i===2?' ramadan':''}">${m}${i===2?' <span style="font-weight:400;text-transform:none;color:var(--text3)">·Ramadan</span>':''}</th>`});
+  h+=`</tr></thead><tbody>`;
+
+  h+=row('Revenue',x=>x.R);
+  h+=row('+ Delivery fees (DF)',x=>x.df);
+  h+=row('+ Small order fees (SOF)',x=>x.sof);
+  h+=row('+ Service fees (SF)',x=>x.sf);
+  h+=row('+ Rebates',x=>x.reb);
+  h+=row('= Gross Revenue',x=>x.grossRev,'subtotal');
+  h+='<tr class="spacer"><td colspan="6"></td></tr>';
+  h+=row('– COGS (Rev – Margin)',x=>-x.cogs);
+  h+=row('= Gross Profit',x=>x.gp,'subtotal');
+  h+=pctRow('Gross Profit %','gpPct');
+  h+='<tr class="spacer"><td colspan="6"></td></tr>';
+  h+=row('– Waste',x=>-x.waste);
+  h+=row('– Promos',x=>-x.promos);
+  h+=row('= CM1',x=>x.cm1,'subtotal');
+  h+=pctRow('CM1 %','cm1Pct');
+  h+='<tr class="spacer"><td colspan="6"></td></tr>';
+  h+=row('– Payment fees',x=>-x.pmt);
+  h+=row('– Delivery cost (CPO)',x=>-x.cpo);
+  h+=row('– Packaging',x=>-x.pkg);
+  h+=row('= CM2',x=>x.cm2,'subtotal');
+  h+=pctRow('CM2 %','cm2Pct');
+  h+='</tbody>';
+  document.getElementById('pl-table').innerHTML=h;
+}
+
+/* ───── SIMULATOR (whole business, promo% of total rev, historical elasticity) ───── */
+let simMonth=4, simPromoPct=0;
+
+// Historical elasticity from actual Jan–May data:
+// promoted_orders ≈ INTERCEPT + SLOPE × (promo% of TOTAL revenue)
+// Derived by OLS regression across the 5 actual months (R² ≈ 0.95).
+const ELAS_SLOPE=15837;     // promoted orders per +1pp promo% of total rev
+const ELAS_INTERCEPT=-2865; // promoted orders at 0% promo (extrapolated)
+
+function setSimMonth(m){
+  simMonth=m;
+  document.querySelectorAll('#sim-month-seg button').forEach((b,i)=>{
+    const val=(i===5)?-1:i;b.classList.toggle('active',val===m);
+  });
+  simPromoPct=actualPromoPctTotal();
+  document.getElementById('sim-promo').value=simPromoPct;
+  document.getElementById('sim-promo-actual').textContent='actual '+simPromoPct.toFixed(1)+'%';
+  renderSim();
+}
+
+// actual promo as % of TOTAL business revenue for the period
+function actualPromoPctTotal(){
+  const idx=simMonth===-1?[0,1,2,3,4]:[simMonth];
+  const promo=sum(idx.map(i=>D.prom.promos[i]));
+  const totRev=sum(idx.map(i=>D.prom.revenue[i]+D.org.revenue[i]));
+  return promo/totRev*100;
+}
+
+function setSimPreset(p){
+  if(p==='actual')simPromoPct=actualPromoPctTotal();
+  else if(p==='zero')simPromoPct=0;
+  else if(p==='max')simPromoPct=findMaxCM2();
+  document.getElementById('sim-promo').value=Math.min(8,Math.max(0,simPromoPct));
+  renderSim();
+}
+
+// base aggregates for the chosen period (actual)
+function simBase(){
+  const idx=simMonth===-1?[0,1,2,3,4]:[simMonth];
+  const aggP=k=>sum(idx.map(i=>D.prom[k][i]));
+  const aggO=k=>sum(idx.map(i=>D.org[k][i]));
+  const nMonths=idx.length;
+  return {nMonths,
+    pR:aggP('revenue'),pO:aggP('orders'),pMargin:aggP('margin'),pWaste:aggP('waste'),
+    pPmt:aggP('pmt_fees'),pCpo:aggP('cpo_tot'),pPkg:aggP('pkg_tot'),
+    pDf:aggP('df'),pSof:aggP('sof'),pSf:aggP('sf'),pReb:aggP('rebates'),
+    oR:aggO('revenue'),oO:aggO('orders'),oMargin:aggO('margin'),oWaste:aggO('waste'),
+    oPmt:aggO('pmt_fees'),oCpo:aggO('cpo_tot'),oPkg:aggO('pkg_tot'),
+    oDf:aggO('df'),oSof:aggO('sof'),oSf:aggO('sf'),oReb:aggO('rebates')
+  };
+}
+
+// Model: promo% is of TOTAL revenue. Promoted volume comes from the historical
+// regression on promo%(total). Volume factor = predicted orders / actual orders.
+// Promoted per-order unit economics (margin rate, costs) held at actual levels.
+function simModel(promoPct){
+  const b=simBase();
+  // predicted promoted orders per month at this promo%, scaled to #months in period
+  const predOrdersPerMonth=Math.max(0,ELAS_INTERCEPT+ELAS_SLOPE*promoPct);
+  const predOrders=predOrdersPerMonth*b.nMonths;
+  let vf=b.pO>0?predOrders/b.pO:0;                 // volume factor vs actual
+  if(vf<0)vf=0;
+
+  // scaled promoted block
+  const pO=b.pO*vf, pR=b.pR*vf, pMargin=b.pMargin*vf, pWaste=b.pWaste*vf,
+        pPmt=b.pPmt*vf, pCpo=b.pCpo*vf, pPkg=b.pPkg*vf,
+        pDf=b.pDf*vf, pSof=b.pSof*vf, pSf=b.pSf*vf, pReb=b.pReb*vf;
+
+  // organic fixed
+  const oO=b.oO,oR=b.oR,oMargin=b.oMargin,oWaste=b.oWaste,oPmt=b.oPmt,oCpo=b.oCpo,oPkg=b.oPkg,
+        oDf=b.oDf,oSof=b.oSof,oSf=b.oSf,oReb=b.oReb;
+
+  // totals
+  const R=pR+oR, O=pO+oO, margin=pMargin+oMargin, waste=pWaste+oWaste,
+        pmt=pPmt+oPmt, cpo=pCpo+oCpo, pkg=pPkg+oPkg,
+        df=pDf+oDf, sof=pSof+oSof, sf=pSf+oSf, reb=pReb+oReb;
+  // promo spend = promo% of TOTAL revenue
+  const promos=R*promoPct/100;
+  const grossRev=R+df+sof+sf+reb;
+  const gp=margin;
+  const cm1=gp-waste-promos;
+  const cm2=cm1-pmt-cpo-pkg;
+  return {vf,promos,R,O,margin,waste,pmt,cpo,pkg,df,sof,sf,reb,grossRev,gp,cm1,cm2,
+          gpPct:pctN(gp,R),cm1Pct:pctN(cm1,R),cm2Pct:pctN(cm2,R),
+          promoOrders:pO,promoRev:pR,promoShare:O>0?pO/O*100:0};
+}
+
+function findMaxCM2(){
+  let best=0,bestV=-Infinity;
+  for(let p=0;p<=8;p+=0.05){const m=simModel(p);if(m.cm2>bestV){bestV=m.cm2;best=p}}
+  return Math.round(best*10)/10;
+}
+
+function renderSim(){
+  const m=simModel(simPromoPct);
+  const act=simModel(actualPromoPctTotal());
+  const O=m.O;
+  const u=v=>v/O;
+
+  document.getElementById('sim-promo-val').textContent=simPromoPct.toFixed(1)+'%';
+  document.getElementById('sim-elas-desc').innerHTML=`Measured from actual Jan–May data (OLS, R²≈0.95): each <strong>+1pp</strong> of promo (% of total rev) ≈ <strong>+${(ELAS_SLOPE/1000).toFixed(1)}K</strong> promoted orders/month.`;
+
+  const dCm2=m.cm2-act.cm2, dOrders=m.O-act.O, dRev=m.R-act.R;
+
+  document.getElementById('sim-kpis').innerHTML=[
+    {label:'Total orders',val:fmt(m.O,0),neg:false,delta:(dOrders>=0?'▲ +':'▼ ')+fmt(Math.abs(dOrders),0)+' vs actual',dcls:dOrders>=0?'up':'down'},
+    {label:'Total revenue',val:fmtM(m.R),neg:false,delta:(dRev>=0?'▲ +':'▼ ')+fmtM(Math.abs(dRev)).replace('EGP ','')+' vs actual',dcls:dRev>=0?'up':'down'},
+    {label:'Total CM1',val:fmtM(m.cm1),neg:m.cm1<0,delta:pctS(m.cm1,m.R)+' of revenue',dcls:''},
+    {label:'Total CM2',val:fmtM(m.cm2),neg:m.cm2<0,delta:(dCm2>=0?'▲ +':'▼ ')+fmtM(Math.abs(dCm2)).replace('EGP ','')+' vs actual',dcls:dCm2>=0?'up':'down'}
+  ].map(k=>`<div class="sim-kpi ${k.neg?'neg':''}"><div class="sk-label">${k.label}</div><div class="sk-val ${k.neg?'neg':''}">${k.val}</div><div class="sk-delta ${k.dcls}">${k.delta}</div></div>`).join('');
+
+  const maxP=findMaxCM2();
+  const best=simModel(maxP);
+  // downside of moving to the CM2-optimal promo vs actual: lost orders & revenue
+  const lostOrders=act.O-best.O;       // positive = orders given up
+  const lostRev=act.R-best.R;          // positive = revenue given up
+  const cm2Gain=best.cm2-act.cm2;      // positive = CM2 improvement
+  const tradeoff=lostOrders>0
+    ? `Trade-off: maximising CM2 (~<strong>${maxP.toFixed(1)}%</strong> promo) lifts CM2 by <strong>${fmtM(cm2Gain)}</strong>, but costs <strong>${fmt(lostOrders,0)}</strong> orders and <strong>${fmtM(lostRev)}</strong> revenue vs actual — the downside of cutting promo.`
+    : `Trade-off: raising promo toward <strong>${maxP.toFixed(1)}%</strong> would add orders &amp; revenue, but CM2 is already at/above that point.`;
+  document.getElementById('sim-note').innerHTML=`At <strong>${actualPromoPctTotal().toFixed(1)}%</strong> actual promo: total CM2 <strong>${fmtM(act.cm2)}</strong>, orders <strong>${fmt(act.O,0)}</strong>, revenue <strong>${fmtM(act.R)}</strong>.<br>CM2 is maximised at ~<strong>${maxP.toFixed(1)}%</strong> promo.<br>${tradeoff}<br><br>Promoted volume follows the historical relationship; organic held constant.`;
+
+  const row=(label,val,kind)=>{
+    const neg=val<0;
+    return `<tr class="${kind==='subtotal'?'subtotal':''}"><td>${label}</td><td${neg?' class="neg"':''}>${fmt(val)}</td><td class="unit">${Math.abs(u(val))>=1000?fmt(u(val)):u(val).toFixed(1)}</td></tr>`;
+  };
+  const pctBand=(label,pv,po)=>{
+    const neg=pv<0;
+    return `<tr class="pctrow"><td colspan="3"><div class="pct-band ${neg?'neg-band':''}"><span class="pb-label">${label}</span><span class="pct-cols"><span class="pct-col"><span class="pc-k">per order</span><span class="pc-v ${neg?'r':'g'}">${po.toFixed(1)}</span></span><span class="pb-val">${pv.toFixed(1)}%</span></span></div></td></tr>`;
+  };
+  let h=`<thead><tr><th>Total business P&amp;L (simulated)</th><th>EGP total</th><th class="unit">Per order</th></tr></thead><tbody>`;
+  h+=row('Revenue',m.R);
+  h+=row('+ Delivery fees (DF)',m.df);
+  h+=row('+ Small order fees (SOF)',m.sof);
+  h+=row('+ Service fees (SF)',m.sf);
+  h+=row('+ Rebates',m.reb);
+  h+=row('= Gross Revenue',m.grossRev,'subtotal');
+  h+='<tr class="spacer"><td colspan="3"></td></tr>';
+  h+=row('– COGS (Rev – Margin)',-(m.R-m.margin));
+  h+=row('= Gross Profit',m.gp,'subtotal');
+  h+=pctBand('Gross Profit %',m.gpPct,m.gp/O);
+  h+='<tr class="spacer"><td colspan="3"></td></tr>';
+  h+=row('– Waste',-m.waste);
+  h+=row('– Promos',-m.promos);
+  h+=row('= CM1',m.cm1,'subtotal');
+  h+=pctBand('CM1 %',m.cm1Pct,m.cm1/O);
+  h+='<tr class="spacer"><td colspan="3"></td></tr>';
+  h+=row('– Payment fees',-m.pmt);
+  h+=row('– Delivery cost (CPO)',-m.cpo);
+  h+=row('– Packaging',-m.pkg);
+  h+=row('= CM2',m.cm2,'subtotal');
+  h+=pctBand('CM2 %',m.cm2Pct,m.cm2/O);
+  document.getElementById('sim-table').innerHTML=h+'</tbody>';
+}
+
+/* ───── INSIGHTS ───── */
+function fillInsights(){
+  // pre = Jan-Mar, post = Apr-May
+  const pre=[0,1,2],post=[3,4];
+  const sl=(a,idx)=>idx.map(i=>a[i]);
+  const preNMpct=sum(sl(T.net,pre))/sum(sl(T.revenue,pre))*100;
+  const postNMpct=sum(sl(T.net,post))/sum(sl(T.revenue,post))*100;
+  const nmDelta=(postNMpct-preNMpct).toFixed(1);
+  const promoPre=sum(sl(D.prom.promos,pre));
+  const promoPost=sum(sl(D.prom.promos,post));
+  const promoCutPct=((promoPre/3-promoPost/2)/(promoPre/3)*100).toFixed(0);
+  const orgShareMar=Math.round(182004/(182004+80448)*100);
+  const orgShareMay=Math.round(172383/(172383+37315)*100);
+
+  document.getElementById('ins-cards').innerHTML=[
+    {cls:'dark',icon:'🔀',title:'Orders shifted to organic',stat:orgShareMar+'% → '+orgShareMay+'%',body:'Organic share of total orders climbed from March to May. Each organic order carries a positive CM2 (~EGP 25), so the mix shift directly lifts total contribution.'},
+    {cls:'amber',icon:'💸',title:'Promo spend cut',stat:'≈'+promoCutPct+'% lower/mo',body:'Average monthly promo spend dropped sharply post-cut. Much of it was unnecessary — subsidising orders that delivered negative CM2 even before the discount.'},
+    {cls:'',icon:'📈',title:'Total net margin %',stat:(nmDelta>=0?'+':'')+nmDelta+'pp',body:'Whole-business net margin rate moved from '+preNMpct.toFixed(1)+'% (Jan–Mar) to '+postNMpct.toFixed(1)+'% (Apr–May), even excluding the Ramadan peak.'}
+  ].map(c=>`<div class="ins-card ${c.cls}"><span class="ic-icon">${c.icon}</span><div class="ic-title">${c.title}</div><div class="ic-stat">${c.stat}</div><div class="ic-body">${c.body}</div></div>`).join('');
+
+  document.getElementById('conclusion-list').innerHTML=[
+    {t:'<strong>Cutting promos was better for profitability.</strong> Promoted orders ran a negative CM2 in every month (EGP −43 to −63 per order), so removing the weakest promo spend stopped the bleeding rather than losing valuable demand.',w:false},
+    {t:'<strong>It’s not organic vs promoted — it’s necessary vs unnecessary spend.</strong> The issue was promo budget going to orders that destroyed contribution. Trimming that subsidy is what improved the P&L, not abandoning promotions entirely.',w:false},
+    {t:'<strong>The mix shift helped the whole business.</strong> As promoted volume fell, demand re-routed to organic. Because organic CM2 is positive and promoted CM2 is negative, every order that shifted improved total-business contribution margin.',w:false},
+    {t:'<strong>Watch absolute volume and total contribution, not just rates.</strong> Some promoted demand is genuinely incremental — going too far on cuts risks losing orders that did clear CM2. Use the simulator to find the promo rate where promoted contribution breaks even.',w:true},
+    {t:'<strong>Next step: targeted promos.</strong> Rebuild promo spend only where it generates incremental, CM2-positive orders, rather than blanket discounts that subsidise existing demand.',w:true}
+  ].map(c=>`<li class="${c.w?'warn':''}">${c.t}</li>`).join('');
+}
+
+/* ───── CHARTS / KPIs (other tabs) ───── */
+const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:TICK,font:{family:'Poppins',size:11},autoSkip:false},grid:{display:false},border:{display:false}},y:{ticks:{color:TICK,font:{family:'Poppins',size:11},callback:v=>fmt(v)},grid:{color:GRID},border:{display:false}}}};
+const pctY={...base.scales.y,ticks:{...base.scales.y.ticks,callback:v=>v+'%'}};
+function mc(id,cfg){const el=document.getElementById(id);if(el)new Chart(el,cfg)}
+
+function fillOverallKPI(){
+  const tO=sum(T.orders),tR=sum(T.revenue),tM=sum(T.margin),tN=sum(T.net);
+  document.getElementById('kpi-overall').innerHTML=[
+    {label:'Total orders',value:fmt(tO,0),sub:Math.round(172383/(172383+37315)*100)+'% organic in May',cls:'pos'},
+    {label:'Total revenue',value:fmtM(tR),sub:'5-month combined',cls:''},
+    {label:'Gross margin %',value:pctS(tM,tR),sub:fmtM(tM),cls:'pos'},
+    {label:'Overall net margin',value:fmtM(tN),sub:pctS(tN,tR)+' of revenue',cls:'pos'}
+  ].map(k=>`<div class="kpi"><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.value}</div><div class="kpi-sub ${k.cls}">${k.sub}</div></div>`).join('');
+}
+function fillKPI(elId,type){
+  const d=D[type];const tO=sum(d.orders),tR=sum(d.revenue),tM=sum(d.margin),tN=sum(d.net),tP=sum(d.promos);const avgABV=Math.round(sum(d.abv)/5);
+  let kpis=[
+    {label:'Total orders',value:fmt(tO,0),sub:'avg ABV EGP '+avgABV,bar:'',cls:''},
+    {label:'Total revenue',value:fmtM(tR),sub:'5-month total',bar:'',cls:''},
+    {label:'Gross margin %',value:pctS(tM,tR),sub:fmtM(tM),bar:'',cls:'pos'},
+    {label:'Net margin',value:fmtM(tN),sub:pctS(tN,tR)+' of rev',bar:tN>=0?'':'red',cls:tN>=0?'pos':'neg'}
+  ];
+  if(type==='prom')kpis.push({label:'Promos spent',value:fmtM(tP),sub:'EGP '+Math.round(tP/tO)+'/order avg',bar:'accent',cls:'neg'});
+  document.getElementById(elId).innerHTML=kpis.map(k=>`<div class="kpi ${k.bar}"><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.value}</div><div class="kpi-sub ${k.cls}">${k.sub}</div></div>`).join('');
+}
+function fillImpactKPI(){
+  const pre=[0,1,2],post=[3,4],sl=(a,idx)=>idx.map(i=>a[i]);
+  const preRA=avg(sl(T.revenue,pre)),postRA=avg(sl(T.revenue,post));
+  const preOM=avg(sl(T.orders,pre)),postOM=avg(sl(T.orders,post));
+  const preGM=avg(sl(T.margin,pre)),postGM=avg(sl(T.margin,post));
+  const preNM=avg(sl(T.net,pre)),postNM=avg(sl(T.net,post));
+  const gmD=postGM/postRA*100-preGM/preRA*100,nmD=postNM/postRA*100-preNM/preRA*100;
+  const ordD=((postOM-preOM)/preOM*100).toFixed(1);
+  document.getElementById('kpi-impact').innerHTML=[
+    {label:'Avg monthly orders',value:fmt(preOM,0),sub:'pre-cut avg',bar:'dark',cls:''},
+    {label:'Avg monthly orders',value:fmt(postOM,0),sub:(ordD>0?'+':'')+ordD+'% vs pre',bar:'dark',cls:ordD>0?'pos':'neg'},
+    {label:'Avg gross margin %',value:(preGM/preRA*100).toFixed(1)+'%',sub:'pre-cut avg',bar:'',cls:''},
+    {label:'Avg gross margin %',value:(postGM/postRA*100).toFixed(1)+'%',sub:(gmD>=0?'+':'')+gmD.toFixed(1)+'pp post',bar:'',cls:gmD>=0?'pos':'neg'},
+    {label:'Avg net margin %',value:(preNM/preRA*100).toFixed(1)+'%',sub:'pre-cut avg',bar:'accent',cls:''},
+    {label:'Avg net margin %',value:(postNM/postRA*100).toFixed(1)+'%',sub:(nmD>=0?'+':'')+nmD.toFixed(1)+'pp post',bar:'accent',cls:nmD>=0?'pos':'neg'}
+  ].map(k=>`<div class="kpi ${k.bar}"><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.value}</div><div class="kpi-sub ${k.cls}">${k.sub}</div></div>`).join('');
+  const rows=[['','Jan','Feb','Mar','→ Apr','May'],['Total orders',...T.orders.map(v=>fmt(v,0))],['Total revenue',...T.revenue.map(v=>fmt(v))],['Promo spend',...T.promos.map(v=>fmt(v))],['Gross margin',...T.margin.map(v=>fmt(v))],['Gross margin %',...T.margin.map((v,i)=>(v/T.revenue[i]*100).toFixed(1)+'%')],['Net margin',...T.net.map(v=>fmt(v))],['Net margin %',...T.net.map((v,i)=>(v/T.revenue[i]*100).toFixed(1)+'%')]];
+  const hl=new Set([2,3,5,6]);let h='<thead><tr>'+rows[0].map((x,i)=>`<th${i===4?' style="color:#e04040"':''}>${x}</th>`).join('')+'</tr></thead><tbody>';
+  for(let r=1;r<rows.length;r++){const isHL=hl.has(r-1);const isNeg=rows[r][0]==='Net margin';h+=`<tr class="${isHL?'highlight':''}">`;rows[r].forEach((c,ci)=>{let tag='';if(ci>0&&isNeg){const n=parseFloat(c);if(!isNaN(n))tag=`<span class="tag ${n<0?'neg':'pos'}">${n<0?'▼':'▲'}</span> `}h+=`<td>${tag}${c}</td>`});h+='</tr>'}
+  document.getElementById('impact-table').innerHTML=h+'</tbody>';
+}
+const cutLine={id:'cutLine',afterDraw(chart){const{ctx,chartArea:{top,bottom},scales:{x}}=chart;if(!x)return;const xM=(x.getPixelForValue(2)+x.getPixelForValue(3))/2;ctx.save();ctx.beginPath();ctx.moveTo(xM,top);ctx.lineTo(xM,bottom);ctx.strokeStyle='rgba(224,64,64,.35)';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.stroke();ctx.fillStyle='rgba(224,64,64,.7)';ctx.font='500 10px Poppins';ctx.textAlign='center';ctx.fillText('✂ cut',xM,top+10);ctx.restore()}};
+
+fillOverallKPI();fillKPI('kpi-organic','org');fillKPI('kpi-promoted','prom');fillImpactKPI();fillInsights();
+renderPL();renderSim();
+
+mc('c-orders',{type:'bar',data:{labels:months,datasets:[{label:'Organic',data:D.org.orders,backgroundColor:GREEN,borderRadius:4},{label:'Promoted',data:D.prom.orders,backgroundColor:GREY,borderRadius:4}]},options:{...base,plugins:{...base.plugins,tooltip:{callbacks:{label:c=>' '+fmt(c.raw,0)+' orders'}}}}});
+mc('c-netmargin',{type:'bar',data:{labels:months,datasets:[{label:'Organic',data:D.org.net,backgroundColor:GREEN,borderRadius:4},{label:'Promoted',data:D.prom.net,backgroundColor:D.prom.net.map(v=>v<0?RED:GREY),borderRadius:4}]},options:base});
+mc('c-marginpct',{type:'line',data:{labels:months,datasets:[{label:'Organic',data:D.org.net.map((v,i)=>pctN(v,D.org.revenue[i])),borderColor:GREEN,backgroundColor:'transparent',pointRadius:4,tension:.3},{label:'Promoted',data:D.prom.net.map((v,i)=>pctN(v,D.prom.revenue[i])),borderColor:GREY,backgroundColor:'transparent',pointRadius:4,tension:.3,borderDash:[4,3]}]},options:{...base,plugins:{...base.plugins,tooltip:{callbacks:{label:c=>' '+c.raw+'%'}}},scales:{x:base.scales.x,y:pctY}}});
+mc('c-imp-gm-abs',{type:'bar',data:{labels:months,datasets:[{label:'Organic gross',data:D.org.margin,backgroundColor:GREEN,borderRadius:4},{label:'Promoted gross',data:D.prom.margin,backgroundColor:GREY,borderRadius:4},{label:'Total',data:T.margin,type:'line',borderColor:LIME,backgroundColor:'transparent',pointRadius:5,pointBackgroundColor:LIME,tension:.3,borderWidth:2}]},options:{...base,plugins:{...base.plugins,cutLine,tooltip:{callbacks:{label:c=>' EGP '+fmt(c.raw)}}}}});
+mc('c-imp-gm-pct',{type:'line',data:{labels:months,datasets:[{label:'Gross margin %',data:T.margin.map((v,i)=>pctN(v,T.revenue[i])),borderColor:GREEN,backgroundColor:'rgba(26,58,42,.07)',fill:true,pointRadius:5,pointBackgroundColor:GREEN,tension:.3}]},options:{...base,plugins:{...base.plugins,cutLine,tooltip:{callbacks:{label:c=>' '+c.raw+'%'}}},scales:{x:base.scales.x,y:{...pctY,min:14,max:20}}}});
+mc('c-imp-nm-pct',{type:'line',data:{labels:months,datasets:[{label:'Net margin %',data:T.net.map((v,i)=>pctN(v,T.revenue[i])),borderColor:AMBER,backgroundColor:'rgba(245,166,35,.07)',fill:true,pointRadius:5,pointBackgroundColor:AMBER,tension:.3}]},options:{...base,plugins:{...base.plugins,cutLine,tooltip:{callbacks:{label:c=>' '+c.raw+'%'}}},scales:{x:base.scales.x,y:{...pctY,min:6,max:14}}}});
+mc('c-imp-nm-abs',{type:'bar',data:{labels:months,datasets:[{label:'Organic net',data:D.org.net,backgroundColor:GREEN,borderRadius:4},{label:'Promoted net',data:D.prom.net,backgroundColor:D.prom.net.map(v=>v<0?RED:GREY),borderRadius:4},{label:'Total net',data:T.net,type:'line',borderColor:LIME,backgroundColor:'transparent',pointRadius:5,pointBackgroundColor:LIME,tension:.3,borderWidth:2}]},options:{...base,plugins:{...base.plugins,cutLine,tooltip:{callbacks:{label:c=>' EGP '+fmt(c.raw)}}}}});
+mc('c-org-margin',{type:'bar',data:{labels:months,datasets:[{label:'Gross margin',data:D.org.margin,backgroundColor:GREEN2,borderRadius:4},{label:'Net margin',data:D.org.net,backgroundColor:GREEN,borderRadius:4}]},options:base});
+mc('c-org-abv',{type:'line',data:{labels:months,datasets:[{label:'ABV',data:D.org.abv,borderColor:GREEN,backgroundColor:'rgba(26,58,42,.07)',fill:true,pointRadius:4,tension:.3,pointBackgroundColor:GREEN}]},options:{...base,plugins:{...base.plugins,tooltip:{callbacks:{label:c=>' EGP '+c.raw}}}}});
+mc('c-org-costs',{type:'bar',data:{labels:months,datasets:[{label:'CPO',data:D.org.cpo,backgroundColor:GREEN,borderRadius:4},{label:'Packaging',data:D.org.pkg,backgroundColor:LIME,borderRadius:4}]},options:{...base,plugins:{...base.plugins,tooltip:{callbacks:{label:c=>' EGP '+c.raw+' per order'}}}}});
+mc('c-prom-promos',{type:'bar',data:{labels:months,datasets:[{label:'Promos spent',data:D.prom.promos,backgroundColor:GREY2,borderRadius:4},{label:'Net margin',data:D.prom.net,backgroundColor:D.prom.net.map(v=>v<0?RED:GREY),borderRadius:4}]},options:base});
+mc('c-prom-orders',{type:'bar',data:{labels:months,datasets:[{label:'Promoted orders',data:D.prom.orders,backgroundColor:GREY,borderRadius:4}]},options:{...base,plugins:{...base.plugins,tooltip:{callbacks:{label:c=>' '+fmt(c.raw,0)+' orders'}}}}});
+mc('c-prom-ppo',{type:'line',data:{labels:months,datasets:[{label:'Promo/order',data:D.prom.promos.map((v,i)=>Math.round(v/D.prom.orders[i])),borderColor:GREY,backgroundColor:'rgba(189,189,189,.1)',fill:true,pointRadius:4,tension:.3,pointBackgroundColor:GREY}]},options:{...base,plugins:{...base.plugins,tooltip:{callbacks:{label:c=>' EGP '+c.raw+' per order'}}},scales:{x:base.scales.x,y:{...base.scales.y,ticks:{...base.scales.y.ticks,callback:v=>'EGP '+v}}}}});
+mc('c-cmp-abv',{type:'bar',data:{labels:months,datasets:[{label:'Organic',data:D.org.abv,backgroundColor:GREEN,borderRadius:4},{label:'Promoted',data:D.prom.abv,backgroundColor:GREY,borderRadius:4}]},options:{...base,plugins:{...base.plugins,tooltip:{callbacks:{label:c=>' EGP '+c.raw}}}}});
+mc('c-cmp-gm',{type:'line',data:{labels:months,datasets:[{label:'Organic',data:D.org.margin.map((v,i)=>pctN(v,D.org.revenue[i])),borderColor:GREEN,backgroundColor:'transparent',pointRadius:4,tension:.3},{label:'Promoted',data:D.prom.margin.map((v,i)=>pctN(v,D.prom.revenue[i])),borderColor:GREY,backgroundColor:'transparent',pointRadius:4,tension:.3,borderDash:[4,3]}]},options:{...base,plugins:{...base.plugins,tooltip:{callbacks:{label:c=>' '+c.raw+'%'}}},scales:{x:base.scales.x,y:pctY}}});
+mc('c-cmp-net',{type:'bar',data:{labels:months,datasets:[{label:'Organic',data:D.org.net,backgroundColor:GREEN,borderRadius:4},{label:'Promoted',data:D.prom.net,backgroundColor:D.prom.net.map(v=>v<0?RED:GREY),borderRadius:4}]},options:base});
+
+// slider listener
+document.getElementById('sim-promo').addEventListener('input',e=>{simPromoPct=parseFloat(e.target.value);renderSim()});
+// init sim to May actual promo on first load
+setSimMonth(4);
+
+const VIEWS=['insights','overall','pl','sim','impact','organic','promoted','compare'];
+function switchView(v){VIEWS.forEach(id=>document.getElementById('view-'+id).classList.toggle('hidden',id!==v));document.querySelectorAll('.nav-item').forEach((el,i)=>el.classList.toggle('active',VIEWS[i]===v))}
+</script>
+</body>
+</html>
